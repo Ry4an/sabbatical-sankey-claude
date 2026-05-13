@@ -5,7 +5,7 @@ percent_mode = len(sys.argv) > 1 and sys.argv[1] == "--percent"
 line = sys.stdin.readline()
 while (line):
     line = line.strip()
-    (source, dollars, dest, percent) = line.split("\t")
+    (source, dollars, dest, _, percent) = line.split("\t")
     amount = percent.rstrip("%") if percent_mode else dollars.lstrip("$")
     print(f"{source} [{amount}] {dest}")
     line = sys.stdin.readline()
