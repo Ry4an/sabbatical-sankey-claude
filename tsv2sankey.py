@@ -1,8 +1,9 @@
 import argparse
 import sys
+import plotly.graph_objects as go
 
 parser = argparse.ArgumentParser(
-    description="Convert a TSV of financial flows to SankeyMatic input."
+    description="Convert a TSV of financial flows to a Sankey diagram."
 )
 parser.add_argument(
     "--percent",
@@ -11,66 +12,32 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
+flows = []
 for line in sys.stdin:
     line = line.strip()
+    if not line:
+        continue
     (source, dollars, dest, _, percent) = line.split("\t")
-    amount = percent.rstrip("%") if args.percent else dollars.lstrip("$")
-    print(f"{source} [{amount}] {dest}")
+    amount = float(percent.rstrip("%")) if args.percent else float(dollars.lstrip("$").replace(",", ""))
+    flows.append((source, dest, amount))
 
+node_names = list(dict.fromkeys(n for flow in flows for n in (flow[0], flow[1])))
+node_index = {name: i for i, name in enumerate(node_names)}
 
-print("""
-// === Settings ===
+sources = [node_index[f[0]] for f in flows]
+targets = [node_index[f[1]] for f in flows]
+values = [f[2] for f in flows]
 
-size w 600
- h 600
-margin l 12
- r 12
- t 18
- b 20
-bg color #ffffff
- transparent N
-node w 12
- h 50
- spacing 75
- border 0
- theme a
- color #888888
- opacity 1
-flow curvature 0.5
- inheritfrom outside-in
- color #999999
- opacity 0.45
-layout order automatic
- justifyorigins N
- justifyends N
- reversegraph N
- attachincompletesto nearest
-labels color #000000
- hide N
- highlight 0.75
- fontface sans-serif
- linespacing 0.2
- relativesize 110
- magnify 100
-labelname appears Y
- size 16
- weight 400
-labelvalue appears Y
- fullprecision Y
- position below
- weight 400
-labelposition autoalign 0
- scheme auto
- first before
- breakpoint 4
-value format ',.'
-""",
-" prefix '$'" if not args.percent else " suffix '%'",
-"""
-themeoffset a 6
- b 0
- c 0
- d 0
-meta mentionsankeymatic N
- listimbalances Y
-""")
+if args.percent:
+    labels = [f"{v:.1f}%" for v in values]
+else:
+    labels = [f"${v:,.0f}" for v in values]
+
+fig = go.Figure(go.Sankey(
+    node=dict(label=node_names, pad=15, thickness=20),
+    link=dict(source=sources, target=targets, value=values, label=labels),
+))
+
+fig.update_layout(title_text="Financial Flows", font_size=12)
+fig.write_image("sabbatical.png")
+fig.show()
