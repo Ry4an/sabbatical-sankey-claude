@@ -1,17 +1,24 @@
+import argparse
 import sys
 
-percent_mode = len(sys.argv) > 1 and sys.argv[1] == "--percent"
+parser = argparse.ArgumentParser(
+    description="Convert a TSV of financial flows to SankeyMatic input."
+)
+parser.add_argument(
+    "--percent",
+    action="store_true",
+    help="Use percent column (col 5) instead of dollar column (col 2)",
+)
+args = parser.parse_args()
 
-line = sys.stdin.readline()
-while (line):
+for line in sys.stdin:
     line = line.strip()
     (source, dollars, dest, _, percent) = line.split("\t")
-    amount = percent.rstrip("%") if percent_mode else dollars.lstrip("$")
+    amount = percent.rstrip("%") if args.percent else dollars.lstrip("$")
     print(f"{source} [{amount}] {dest}")
-    line = sys.stdin.readline()
 
 
-print ("""
+print("""
 // === Settings ===
 
 size w 600
@@ -58,7 +65,7 @@ labelposition autoalign 0
  breakpoint 4
 value format ',.'
 """,
-" prefix '$'" if not percent_mode else " suffix '%'",
+" prefix '$'" if not args.percent else " suffix '%'",
 """
 themeoffset a 6
  b 0
