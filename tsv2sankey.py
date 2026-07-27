@@ -10,6 +10,17 @@ parser.add_argument(
     action="store_true",
     help="Use percent column (col 5) instead of dollar column (col 2)",
 )
+output_group = parser.add_mutually_exclusive_group()
+output_group.add_argument(
+    "--save",
+    action="store_true",
+    help="Save diagram to sabbatical.png instead of displaying it",
+)
+output_group.add_argument(
+    "--show",
+    action="store_true",
+    help="Display diagram in browser (default)",
+)
 args = parser.parse_args()
 
 flows = []
@@ -39,5 +50,7 @@ fig = go.Figure(go.Sankey(
 ))
 
 fig.update_layout(title_text="Financial Flows", font_size=12)
-fig.write_image("sabbatical.png")
-fig.show()
+if args.save:
+    fig.write_image("sabbatical.png")
+else:
+    fig.show()
