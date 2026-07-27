@@ -1,10 +1,12 @@
 import argparse
 import sys
+import requests
 import plotly.graph_objects as go
 
 parser = argparse.ArgumentParser(
     description="Convert a TSV of financial flows to a Sankey diagram."
 )
+parser.add_argument("url", nargs="?", help="URL of the TSV file to fetch (reads stdin if omitted)")
 parser.add_argument(
     "--percent",
     action="store_true",
@@ -23,8 +25,15 @@ output_group.add_argument(
 )
 args = parser.parse_args()
 
+if args.url:
+    response = requests.get(args.url)
+    response.raise_for_status()
+    lines = response.text.splitlines()
+else:
+    lines = sys.stdin
+
 flows = []
-for line in sys.stdin:
+for line in lines:
     line = line.strip()
     if not line:
         continue
